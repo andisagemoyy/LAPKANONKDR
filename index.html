@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapikan LAPKA - JAKK</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- latar 3D: rel kereta yang bergerak menuju cakrawala -->
+<div class="scene" aria-hidden="true">
+  <div class="sky"></div>
+  <div class="track"><div class="sleepers"></div><div class="rail l"></div><div class="rail r"></div></div>
+  <div class="track t2"><div class="sleepers"></div><div class="rail l"></div><div class="rail r"></div></div>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo" id="logoBox" title="Klik untuk mengganti logo">
+      <img id="logoImg" src="logo-kai.png" alt="Logo KAI">
+      <svg id="logoSvg" viewBox="0 0 120 48" aria-label="KAI">
+        <path d="M6 40 C30 40 52 30 70 8" fill="none" stroke="#ef6a1f" stroke-width="6" stroke-linecap="round"/>
+        <text x="18" y="38" font-family="Arial Black,Arial,sans-serif" font-style="italic" font-weight="900" font-size="30" fill="#fff">KAI</text>
+      </svg>
+    </div>
+    <input type="file" id="logoFile" accept="image/*" hidden>
+    <div>
+      <h1>Rapikan LAPKA</h1>
+      <p>Stasiun Jakarta Kota (JAKK) · Daop 1 Jakarta</p>
+    </div>
+  </div>
+  <button class="btn3d pri big" id="bPrint">Cetak <kbd>Ctrl+P</kbd></button>
+</header>
+
+<main>
+<section class="col">
+  <div class="card">
+    <h2><span class="num">1</span> Tempel teks dari Pranopka</h2>
+    <textarea id="raw" rows="7" placeholder="Di Pranopka buka Cetak Lapka, blok semua (Ctrl+A), salin (Ctrl+C), lalu tempel di sini (Ctrl+V)."></textarea>
+    <div class="btns"><button class="btn3d blue" id="bParse">Baca teks</button><button class="btn3d" id="bSample">Isi contoh</button><button class="btn3d" id="bClear">Kosongkan</button></div>
+    <div class="msg" id="pmsg"></div>
+  </div>
+
+  <div class="card kdr" id="kdrCard">
+    <h2><span class="num">2</span> Kondektur (KDR) <span class="chip" id="kchip">belum ada</span></h2>
+    <div class="row">
+      <div><label for="kName">Nama kondektur</label><input id="kName" autocomplete="off" placeholder="mis. AGUS PAMBUDI"></div>
+      <div><label for="kNipp">NIPP</label><input id="kNipp" inputmode="numeric" autocomplete="off" placeholder="mis. 62086"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="kStar"> Tandai (*) sebagai input kru manual</label>
+    <small class="hint">KDR otomatis ditaruh setelah ASMAS dan nomor urut disusun ulang.</small>
+  </div>
+
+  <details class="card">
+    <summary><h2><span class="num">3</span> Periksa / edit isi LAPKA</h2></summary>
+    <div class="row">
+      <div><label for="fKode">Kode formulir</label><input id="fKode"></div>
+      <div><label for="fNo">Nomor LAPKA</label><input id="fNo"></div>
+    </div>
+    <label for="fKa">Baris KA</label><input id="fKa">
+    <label for="fRel">Relasi</label><input id="fRel">
+    <label>Kru KA</label>
+    <div id="crewList"></div>
+    <div class="btns"><button class="btn3d" id="bAddCrew">+ Tambah kru</button></div>
+    <label for="fLok">LOK</label><input id="fLok">
+    <label for="fRk">Rangkaian</label><textarea id="fRk" rows="3"></textarea>
+    <label for="fBerat">Berat (Ton)</label><input id="fBerat">
+    <label for="fTas">TASPAT</label><textarea id="fTas" rows="2"></textarea>
+    <label for="fCat">Catatan lain dalam perjalanan</label><textarea id="fCat" rows="2"></textarea>
+  </details>
+
+  <details class="card">
+    <summary><h2><span class="num">4</span> Tanda tangan</h2></summary>
+    <div class="row">
+      <div><label for="sTkaN">Petugas Schowing/TKA</label><input id="sTkaN" placeholder="kosong = titik-titik"></div>
+      <div><label for="sTkaP">NIPP</label><input id="sTkaP" inputmode="numeric"></div>
+    </div>
+    <div class="row">
+      <div><label for="sPpN">PPKA / PAP</label><input id="sPpN"></div>
+      <div><label for="sPpP">NIPP</label><input id="sPpP" inputmode="numeric"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="sKet" checked> Tampilkan "Keterangan : (*) Input Kru KA Manual"</label>
+    <small class="hint">Nama dan NIPP PPKA diingat di komputer ini.</small>
+  </details>
+</section>
+
+<section class="col right">
+  <div class="stage">
+    <div class="a4" id="a4">
+      <div class="half" id="half"><div class="lk" id="sheet"></div></div>
+      <div class="cut"><span>potong di sini · setengah A4</span></div>
+    </div>
+  </div>
+  <div class="msg center" id="omsg">Pratinjau = hasil cetak. Kertas A4, LAPKA tercetak di setengah bagian atas.</div>
+</section>
+</main>
+
+<!-- yang benar-benar dicetak -->
+<div id="printArea" class="lk"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

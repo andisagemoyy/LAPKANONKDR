@@ -1,0 +1,121 @@
+/* Rapikan LAPKA - tampilan 3D bergaya KAI (biru tua + oranye) */
+:root{
+  --navy:#0e1d5c;--blue:#1f2f7a;--blue2:#2b45b8;--or:#ef6a1f;--or2:#ff8a3d;
+  --glass:rgba(255,255,255,.93);--ink:#101a33;--mute:#5a6580;--line:#d6dce8;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:15px/1.5 "Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:#081238;min-height:100vh;overflow-x:hidden}
+
+/* ---------- latar 3D ---------- */
+.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;perspective:520px;perspective-origin:50% 22%;
+  background:linear-gradient(180deg,#0a1543 0%,#1f2f7a 38%,#3b4fae 52%,#f08a4b 60%,#1a2050 61%,#0b1236 100%)}
+.sky{position:absolute;inset:0 0 40% 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 100%,rgba(255,150,80,.55),transparent 70%),
+    radial-gradient(circle at 15% 20%,rgba(255,255,255,.12) 0 1px,transparent 2px) 0 0/90px 70px,
+    radial-gradient(circle at 70% 60%,rgba(255,255,255,.10) 0 1px,transparent 2px) 0 0/130px 90px}
+.sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;
+  background:
+    linear-gradient(90deg,transparent 0 4%,#141c48 4% 9%,transparent 9% 12%,#141c48 12% 15%,transparent 15% 22%,#141c48 22% 30%,transparent 30% 60%,#141c48 60% 63%,transparent 63% 70%,#141c48 70% 78%,transparent 78% 86%,#141c48 86% 92%,transparent 92%);
+  clip-path:polygon(0 100%,0 60%,4% 60%,4% 20%,9% 20%,9% 55%,12% 55%,12% 35%,15% 35%,15% 70%,22% 70%,22% 10%,30% 10%,30% 65%,60% 65%,60% 30%,63% 30%,63% 60%,70% 60%,70% 15%,78% 15%,78% 50%,86% 50%,86% 25%,92% 25%,92% 70%,100% 70%,100% 100%)}
+.track{position:absolute;left:50%;bottom:-40%;width:260px;height:180%;margin-left:-130px;transform-origin:50% 100%;transform:rotateX(78deg)}
+.track.t2{margin-left:180px;opacity:.55}
+.sleepers{position:absolute;inset:0 -30px;background:repeating-linear-gradient(0deg,#5b3a22 0 18px,transparent 18px 60px);animation:run 1.4s linear infinite;
+  box-shadow:inset 0 0 0 2000px rgba(30,30,50,.35)}
+.rail{position:absolute;top:0;bottom:0;width:10px;background:linear-gradient(90deg,#6c7390,#e9ecf5,#6c7390);box-shadow:0 0 14px rgba(255,180,120,.45)}
+.rail.l{left:40px}.rail.r{right:40px}
+@keyframes run{to{background-position:0 60px}}
+@media (prefers-reduced-motion:reduce){.sleepers{animation:none}}
+
+/* ---------- header ---------- */
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;
+  padding:14px max(3vw,14px);background:linear-gradient(180deg,rgba(14,29,92,.96),rgba(31,47,122,.92));
+  border-bottom:4px solid var(--or);box-shadow:0 10px 30px rgba(0,0,0,.45);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{width:120px;height:56px;display:grid;place-items:center;border-radius:12px;cursor:pointer;
+  background:linear-gradient(145deg,#24358a,#101d5a);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 0 #070f36,0 10px 18px rgba(0,0,0,.4);padding:6px 10px}
+.logo img,.logo svg{max-width:100%;max-height:100%;display:block}
+.logo svg{display:none}
+.logo img{background:#fff;border-radius:6px;padding:2px 4px}
+.top h1{margin:0;color:#fff;font:900 clamp(22px,3vw,32px)/1.05 "Segoe UI",Arial,sans-serif;letter-spacing:.3px;text-shadow:0 2px 0 #070f36,0 4px 10px rgba(0,0,0,.5)}
+.top p{margin:2px 0 0;color:#ffd2b5;font-size:14px}
+kbd{font:600 12px Consolas,monospace;background:rgba(0,0,0,.25);border-radius:5px;padding:2px 6px;margin-left:6px}
+
+/* ---------- tombol 3D ---------- */
+.btn3d{font:700 15px "Segoe UI",Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;color:var(--ink);
+  border:1px solid #c5cbe0;background:linear-gradient(180deg,#fff,#e8ecf6);box-shadow:0 5px 0 #b3bbd4,0 8px 14px rgba(0,0,0,.18);
+  transition:transform .08s,box-shadow .08s}
+.btn3d:hover{filter:brightness(1.04)}
+.btn3d:active{transform:translateY(4px);box-shadow:0 1px 0 #b3bbd4,0 3px 6px rgba(0,0,0,.2)}
+.btn3d.blue{color:#fff;border-color:var(--blue2);background:linear-gradient(180deg,#3550c8,#1f2f7a);box-shadow:0 5px 0 #0e1d5c,0 8px 14px rgba(0,0,0,.3)}
+.btn3d.blue:active{box-shadow:0 1px 0 #0e1d5c}
+.btn3d.pri{color:#fff;border-color:var(--or);background:linear-gradient(180deg,var(--or2),var(--or));box-shadow:0 5px 0 #a8430c,0 8px 16px rgba(0,0,0,.35)}
+.btn3d.pri:active{box-shadow:0 1px 0 #a8430c}
+.btn3d.big{min-height:52px;font-size:18px;padding:0 24px}
+button:focus-visible,input:focus,textarea:focus,select:focus,summary:focus-visible{outline:3px solid rgba(255,138,61,.75);outline-offset:2px}
+
+/* ---------- tata letak ---------- */
+main{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:24px;padding:24px max(3vw,12px) 60px;max-width:1440px;margin:0 auto}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+.right{position:sticky;top:110px;align-self:start}
+@media(max-width:960px){.right{position:static}}
+
+.card{background:var(--glass);border-radius:16px;padding:16px 18px;margin-bottom:20px;border:1px solid rgba(255,255,255,.6);
+  box-shadow:0 1px 0 #fff inset,0 8px 0 rgba(14,29,92,.55),0 18px 34px rgba(0,0,0,.4);
+  transform:perspective(900px) rotateY(2deg);transition:transform .25s}
+.card:hover,.card:focus-within{transform:perspective(900px) rotateY(0) translateY(-2px)}
+@media (prefers-reduced-motion:reduce){.card{transform:none;transition:none}}
+.card h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:800 17px/1.2 "Segoe UI",Arial,sans-serif;color:var(--blue)}
+details.card>summary{list-style:none;cursor:pointer}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary h2{margin:0}
+details.card>summary h2::after{content:"▾";margin-left:auto;color:var(--mute)}
+details.card[open]>summary h2{margin-bottom:10px}
+details.card[open]>summary h2::after{content:"▴"}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;color:#fff;font-size:15px;
+  background:linear-gradient(180deg,var(--or2),var(--or));box-shadow:0 3px 0 #a8430c}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input,textarea,select{width:100%;font:16px/1.35 "Segoe UI",Inter,sans-serif;color:var(--ink);background:#f6f8fc;border:1px solid var(--line);border-radius:9px;padding:9px 10px;
+  box-shadow:inset 0 2px 4px rgba(14,29,92,.08)}
+textarea{resize:vertical}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.kdr{border:2px solid var(--or)}
+.kdr.miss{background:linear-gradient(180deg,#fff4ea,#ffe6d2)}
+.chip{font-size:12px;padding:2px 10px;border-radius:99px;background:var(--or);color:#fff}
+.chip.ok{background:#2e7d4f}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin-top:10px}.chk input{width:auto}
+.hint{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.msg{min-height:22px;font-size:14px;color:var(--blue);margin-top:8px}
+.msg.center{text-align:center;color:#ffe2cf}
+.crew{display:grid;grid-template-columns:110px minmax(0,1fr) 90px 40px;gap:6px;align-items:center;margin-bottom:8px}
+.crew input,.crew select{padding:7px 8px}
+.crew .x{min-height:36px;padding:0;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.crewtail{grid-column:2/4;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.crewtail input[type=checkbox]{width:auto}
+@media(max-width:480px){.crew{grid-template-columns:90px minmax(0,1fr) 40px}.crew .nipp{grid-column:2}.crewtail{grid-column:1/-1}}
+
+/* ---------- pratinjau kertas 3D ---------- */
+.stage{perspective:2200px;perspective-origin:50% 0;padding:10px 0 0}
+.a4{width:210mm;height:297mm;background:#fff;transform-origin:top left;position:relative;
+  box-shadow:0 2px 0 #e5e5e5,0 30px 60px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.05)}
+.half{position:absolute;left:0;top:0;width:210mm;height:148.5mm;padding:9mm 12mm 7mm;overflow:hidden}
+.cut{position:absolute;left:0;right:0;top:148.5mm;border-top:1.5px dashed #9aa3bb;text-align:center}
+.cut span{position:relative;top:-.8em;background:#fff;padding:0 10px;color:#8a93ab;font:12px "Segoe UI",sans-serif}
+
+/* ---------- isi LAPKA ---------- */
+.lk{font-family:"Times New Roman",Times,serif;color:#000;line-height:1.2}
+.lk table{width:100%;border-collapse:collapse}
+.lk td{vertical-align:top;padding:.5px 1px}
+.lk .b{font-weight:bold}.lk .u{text-decoration:underline}
+
+/* ---------- cetak: hanya LAPKA, setengah A4 bagian atas ---------- */
+#printArea{display:none}
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block;width:210mm;height:148.5mm;padding:9mm 12mm 7mm;overflow:hidden;box-sizing:border-box}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
