@@ -30,7 +30,7 @@
       <p>Stasiun Jakarta Kota (JAKK) · Daop 1 Jakarta</p>
     </div>
   </div>
-  <button class="btn3d pri big" id="bPrint">Cetak <kbd>Ctrl+P</kbd></button>
+  <div class="printbtns"><button class="btn3d pri big" id="bPrintLapka">Cetak LAPKA</button><button class="btn3d blue big" id="bPrintLkdr">Cetak LKDR</button></div>
 </header>
 
 <main>
@@ -58,6 +58,7 @@
       <div><label for="fKode">Kode formulir</label><input id="fKode"></div>
       <div><label for="fNo">Nomor LAPKA</label><input id="fNo"></div>
     </div>
+    <label for="fNoL">Nomor LKDR</label><input id="fNoL" placeholder="otomatis: MANUAL/LKDR/JAKK/bulan/tahun">
     <label for="fKa">Baris KA</label><input id="fKa">
     <label for="fRel">Relasi</label><input id="fRel">
     <label>Kru KA</label>
@@ -86,13 +87,17 @@
 </section>
 
 <section class="col right">
+  <div class="tabs" role="tablist" aria-label="Jenis laporan">
+    <button class="tab on" id="tLapka" role="tab" aria-selected="true">LAPKA</button>
+    <button class="tab" id="tLkdr" role="tab" aria-selected="false">LKDR (Laporan Kondektur)</button>
+  </div>
   <div class="stage">
     <div class="a4" id="a4">
       <div class="half" id="half"><div class="lk" id="sheet"></div></div>
       <div class="cut"><span>potong di sini · setengah A4</span></div>
     </div>
   </div>
-  <div class="msg center" id="omsg">Pratinjau = hasil cetak. Kertas A4, LAPKA tercetak di setengah bagian atas.</div>
+  <div class="msg center" id="omsg">Pratinjau = hasil cetak. Ctrl+P mencetak jenis yang sedang dipilih, di setengah atas kertas A4.</div>
 </section>
 </main>
 

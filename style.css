@@ -96,6 +96,13 @@ textarea{resize:vertical}
 .crewtail input[type=checkbox]{width:auto}
 @media(max-width:480px){.crew{grid-template-columns:90px minmax(0,1fr) 40px}.crew .nipp{grid-column:2}.crewtail{grid-column:1/-1}}
 
+/* ---------- pilihan LAPKA / LKDR ---------- */
+.printbtns{display:flex;flex-wrap:wrap;gap:12px}
+.tabs{display:flex;gap:6px;margin:0 0 12px;background:rgba(8,18,56,.6);padding:6px;border-radius:12px;width:max-content;max-width:100%;flex-wrap:wrap}
+.tab{font:700 15px "Segoe UI",sans-serif;min-height:42px;padding:0 16px;border-radius:9px;border:0;cursor:pointer;color:#cfd6f5;background:transparent}
+.tab.on{color:#fff;background:linear-gradient(180deg,var(--or2),var(--or));box-shadow:0 4px 0 #a8430c}
+.lk .red{color:#e00000}
+
 /* ---------- pratinjau kertas 3D ---------- */
 .stage{perspective:2200px;perspective-origin:50% 0;padding:10px 0 0}
 .a4{width:210mm;height:297mm;background:#fff;transform-origin:top left;position:relative;

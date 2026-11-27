@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ORDER=['MAS','ASMAS','KDR','TKA','PENGAWALAN','PAM'];
-const S={kode:'O.82',no:'',ka:'',rel:'',crew:[],lok:'',rk:'',berat:'',tas:'',cat:''};
+const S={kode:'O.82',no:'',noL:'',ka:'',rel:'',crew:[],lok:'',rk:'',berat:'',tas:'',cat:''};
 const SAMPLE=`O.82
 LAPORAN PERJALANAN KERETA API (LAPKA)	KA R62, DINAS RANGKAIAN MANAHAN, Tgl 27 November 2026
 No. 01237/LAPKA/JAKK/11/2026	KA PNP Relasi JAKK - GMR
@@ -65,7 +65,8 @@ function parse(t){
   return R;
 }
 
-const F={kode:'fKode',no:'fNo',ka:'fKa',rel:'fRel',lok:'fLok',rk:'fRk',berat:'fBerat',tas:'fTas',cat:'fCat'};
+let MODE='lapka';
+const F={kode:'fKode',no:'fNo',noL:'fNoL',ka:'fKa',rel:'fRel',lok:'fLok',rk:'fRk',berat:'fBerat',tas:'fTas',cat:'fCat'};
 function fillForm(){for(const k in F)$(F[k]).value=S[k];renderCrew()}
 function defaultTail(){const c=S.crew.find(c=>c.tail);if(c)return c.tail;
   const d=(S.ka.match(/Tgl\.?\s*(\d{1,2}\s+\w+\s+\d{4})/i)||[])[1]||'';const r=(S.rel.match(/Relasi\s+(.+)$/i)||[])[1]||'';
@@ -101,10 +102,15 @@ function model(){
   return {items,tkaN:$('sTkaN').value.trim(),tkaP:$('sTkaP').value.trim(),ppN:$('sPpN').value.trim(),ppP:$('sPpP').value.trim(),ket:$('sKet').checked};
 }
 
+function lkdrNo(){const m=S.no.match(/LAPKA\/(.+)$/i);if(m)return 'MANUAL/LKDR/'+m[1];const d=new Date();return `MANUAL/LKDR/JAKK/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`}
 function sheetHTML(pt){
   const M=model(),fs=`font-size:${pt}pt`;
-  let h=`<div style="${fs}"><table><tr><td colspan="2" class="b">${esc(S.kode)}</td></tr><tr>
-  <td style="width:65%;vertical-align:middle"><span class="b u">LAPORAN PERJALANAN KERETA API (LAPKA)</span><br><span class="b">No. ${esc(S.no)}</span></td>
+  const lk=MODE==='lkdr';
+  const kode=lk?'O.83':S.kode,title=lk?'LAPORAN KONDEKTUR (LKDR)':'LAPORAN PERJALANAN KERETA API (LAPKA)';
+  let noH;
+  if(lk){const n=S.noL||lkdrNo(),m=n.match(/^MANUAL(.*)$/i);noH=m?`<span class="red">${esc(n.slice(0,6))}</span>${esc(m[1])}`:esc(n)}else noH=esc(S.no);
+  let h=`<div style="${fs}"><table><tr><td colspan="2" class="b">${esc(kode)}</td></tr><tr>
+  <td style="width:65%;vertical-align:middle"><span class="b u">${title}</span><br><span class="b">No. ${noH}</span></td>
   <td style="width:35%;vertical-align:middle"><span class="b u">${esc(S.ka)}</span><br><span class="b">${esc(S.rel)}</span></td></tr></table>
   <div style="height:.8em"></div><table>`;
   M.items.forEach((it,i)=>{
@@ -119,6 +125,7 @@ function sheetHTML(pt){
 
 
 function draw(){
+  if($('fNoL'))$('fNoL').placeholder='otomatis: '+lkdrNo();
   for(const k in F)S[k]=$(F[k]).value;
   const has=!!($('kName').value.trim()&&$('kNipp').value.trim());
   $('kdrCard').classList.toggle('miss',!has);$('kchip').textContent=has?'sudah diisi':'belum ada';$('kchip').classList.toggle('ok',has);
@@ -133,7 +140,7 @@ function doParse(){
   const R=parse(t);
   const kdr=R.crew.find(c=>c.role==='KDR');
   S.crew=R.crew.filter(c=>c.role!=='KDR');
-  for(const k of ['kode','no','ka','rel','lok','rk','berat','tas','cat'])S[k]=R[k]||(k==='kode'?'O.82':'');
+  for(const k of ['kode','no','ka','rel','lok','rk','berat','tas','cat'])S[k]=R[k]||(k==='kode'?'O.82':'');S.noL='';
   $('kName').value=kdr?kdr.name:'';$('kNipp').value=kdr?kdr.nipp:'';$('kStar').checked=kdr?kdr.star:false;
   if(R.ppN)$('sPpN').value=R.ppN;if(R.ppP)$('sPpP').value=R.ppP;
   fillForm();draw();
@@ -165,7 +172,11 @@ function scaleA4(){
 const ro=new ResizeObserver(scaleA4);ro.observe(document.querySelector('.stage'));
 window.addEventListener('beforeprint',()=>{draw();
   if(!$('kName').value.trim())console.warn('KDR kosong');});
-$('bPrint').onclick=()=>{draw();window.print()};
+function setMode(m){MODE=m;for(const [id,v] of [['tLapka','lapka'],['tLkdr','lkdr']]){const b=$(id);b.classList.toggle('on',v===m);b.setAttribute('aria-selected',v===m)}
+  document.title=(m==='lkdr'?'LKDR':'LAPKA')+' - Rapikan LAPKA JAKK';draw()}
+$('tLapka').onclick=()=>setMode('lapka');$('tLkdr').onclick=()=>setMode('lkdr');
+$('bPrintLapka').onclick=()=>{setMode('lapka');window.print()};
+$('bPrintLkdr').onclick=()=>{setMode('lkdr');window.print()};
 
 /* ---------- logo ---------- */
 function showLogo(src){const img=$('logoImg');img.style.display='';$('logoSvg').style.display='none';img.src=src}
