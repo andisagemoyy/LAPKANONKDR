@@ -1,4 +1,4 @@
-/* Rapikan LAPKA - app.js */
+/* Edit LAPKA dan LKDR - app.js */
 'use strict';
 
 const $=id=>document.getElementById(id);
@@ -102,13 +102,13 @@ function model(){
   return {items,tkaN:$('sTkaN').value.trim(),tkaP:$('sTkaP').value.trim(),ppN:$('sPpN').value.trim(),ppP:$('sPpP').value.trim(),ket:$('sKet').checked};
 }
 
-function lkdrNo(){const m=S.no.match(/LAPKA\/(.+)$/i);if(m)return 'MANUAL/LKDR/'+m[1];const d=new Date();return `MANUAL/LKDR/JAKK/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`}
+function lkdrNo(){return S.no?S.no.replace(/LAPKA/i,'LKDR'):''}
 function sheetHTML(pt){
   const M=model(),fs=`font-size:${pt}pt`;
   const lk=MODE==='lkdr';
   const kode=lk?'O.83':S.kode,title=lk?'LAPORAN KONDEKTUR (LKDR)':'LAPORAN PERJALANAN KERETA API (LAPKA)';
   let noH;
-  if(lk){const n=S.noL||lkdrNo(),m=n.match(/^MANUAL(.*)$/i);noH=m?`<span class="red">${esc(n.slice(0,6))}</span>${esc(m[1])}`:esc(n)}else noH=esc(S.no);
+  noH=esc(lk?(S.noL||lkdrNo()):S.no);
   let h=`<div style="${fs}"><table><tr><td colspan="2" class="b">${esc(kode)}</td></tr><tr>
   <td style="width:65%;vertical-align:middle"><span class="b u">${title}</span><br><span class="b">No. ${noH}</span></td>
   <td style="width:35%;vertical-align:middle"><span class="b u">${esc(S.ka)}</span><br><span class="b">${esc(S.rel)}</span></td></tr></table>
@@ -173,7 +173,7 @@ const ro=new ResizeObserver(scaleA4);ro.observe(document.querySelector('.stage')
 window.addEventListener('beforeprint',()=>{draw();
   if(!$('kName').value.trim())console.warn('KDR kosong');});
 function setMode(m){MODE=m;for(const [id,v] of [['tLapka','lapka'],['tLkdr','lkdr']]){const b=$(id);b.classList.toggle('on',v===m);b.setAttribute('aria-selected',v===m)}
-  document.title=(m==='lkdr'?'LKDR':'LAPKA')+' - Rapikan LAPKA JAKK';draw()}
+  document.title=(m==='lkdr'?'LKDR':'LAPKA')+' - Edit LAPKA dan LKDR';draw()}
 $('tLapka').onclick=()=>setMode('lapka');$('tLkdr').onclick=()=>setMode('lkdr');
 $('bPrintLapka').onclick=()=>{setMode('lapka');window.print()};
 $('bPrintLkdr').onclick=()=>{setMode('lkdr');window.print()};
