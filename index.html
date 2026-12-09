@@ -30,7 +30,7 @@
       <p>Stasiun Jakarta Kota (JAKK) · Daop 1 Jakarta</p>
     </div>
   </div>
-  <div class="printbtns"><button class="btn3d pri big" id="bPrintLapka">Cetak LAPKA</button><button class="btn3d blue big" id="bPrintLkdr">Cetak LKDR</button></div>
+  <div class="printbtns"><button class="btn3d pri big" id="bPrintLapka">Cetak LAPKA</button><button class="btn3d blue big" id="bPrintLkdr">Cetak LKDR</button><button class="btn3d big dua-btn" id="bPrintDua" title="1 lembar A4: LAPKA di atas, LKDR terbalik di bawah">⇄ LAPKA + LKDR <small>bolak-balik</small></button></div>
 </header>
 
 <main>
@@ -45,9 +45,11 @@
   <div class="card kdr" id="kdrCard">
     <h2><span class="num">2</span> Kondektur (KDR) <span class="chip" id="kchip">belum ada</span></h2>
     <div class="row">
-      <div><label for="kName">Nama kondektur</label><input id="kName" autocomplete="off" placeholder="mis. AGUS PAMBUDI"></div>
+      <div><label for="kName">Nama kondektur</label><input id="kName" autocomplete="off" placeholder="ketik nama atau NIPP" role="combobox" aria-autocomplete="list" aria-controls="kList" aria-expanded="false"></div>
       <div><label for="kNipp">NIPP</label><input id="kNipp" inputmode="numeric" autocomplete="off" placeholder="mis. 62086"></div>
     </div>
+    <div class="ac-list" id="kList" role="listbox" aria-label="Kondektur tersimpan" hidden></div>
+    <small class="hint" id="kInfo"></small>
     <label class="chk"><input type="checkbox" id="kStar"> Tandai (*) sebagai input kru manual</label>
     <small class="hint">KDR otomatis ditaruh setelah ASMAS dan nomor urut disusun ulang.</small>
   </div>

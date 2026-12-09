@@ -143,6 +143,7 @@ function doParse(){
   for(const k of ['kode','no','ka','rel','lok','rk','berat','tas','cat'])S[k]=R[k]||(k==='kode'?'O.82':'');S.noL='';
   $('kName').value=kdr?kdr.name:'';$('kNipp').value=kdr?kdr.nipp:'';$('kStar').checked=kdr?kdr.star:false;
   if(R.ppN)$('sPpN').value=R.ppN;if(R.ppP)$('sPpP').value=R.ppP;
+  if(kdr)ingatKdr(kdr.name,kdr.nipp,false);
   fillForm();draw();
   $('pmsg').textContent=`Terbaca: ${R.crew.length} kru${R.no?', LAPKA '+R.no:''}. `+(kdr?'KDR sudah ada di teks.':'KDR belum ada, isi di kotak oranye.');
   if(!kdr)$('kName').focus();
@@ -150,17 +151,29 @@ function doParse(){
 $('bParse').onclick=doParse;
 $('raw').addEventListener('paste',()=>setTimeout(()=>{store.set('lapka_raw',$('raw').value);doParse()},30));
 $('bSample').onclick=()=>{$('raw').value=SAMPLE;doParse()};
-$('bClear').onclick=()=>{$('raw').value='';S.crew=[];for(const k of ['no','ka','rel','lok','rk','berat','tas','cat'])S[k]='';$('kName').value='';$('kNipp').value='';fillForm();draw();$('pmsg').textContent=''};
+$('bClear').onclick=()=>{$('raw').value='';store.set('lapka_raw','');S.crew=[];for(const k of ['no','ka','rel','lok','rk','berat','tas','cat'])S[k]='';$('kName').value='';$('kNipp').value='';fillForm();draw();$('pmsg').textContent=''};
 
 
 /* ---------- pratinjau, auto-ukuran, cetak ---------- */
-let PT=10;
+let PT=10,DUA=false;
+// cari ukuran huruf terbesar (maks 11pt) yang muat di setengah A4, untuk jenis laporan tertentu
+function fit(mode){
+  const old=MODE;MODE=mode;
+  const half=$('half'),sh=$('sheet'),cs=getComputedStyle(half);
+  const ruang=half.clientHeight-(parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom));
+  let pt=11,h='';
+  for(;pt>=6;pt-=0.25){h=sheetHTML(pt);sh.innerHTML=h;if(sh.scrollHeight<=ruang)break}
+  MODE=old;return {pt,h};
+}
 function renderSheet(){
-  const half=$('half'),sh=$('sheet');
-  // cari ukuran huruf terbesar (maks 11pt) yang muat di setengah A4
-  let pt=11;
-  for(;pt>=6;pt-=0.25){sh.innerHTML=sheetHTML(pt);if(sh.scrollHeight<=half.clientHeight-(parseFloat(getComputedStyle(half).paddingTop)+parseFloat(getComputedStyle(half).paddingBottom)))break}
-  PT=pt;$('printArea').innerHTML=sheetHTML(PT);
+  const pa=$('printArea');
+  if(DUA){ // 1 lembar: atas LAPKA, bawah LKDR terbalik (seperti lembar operasional GAPEKA)
+    const a=fit('lapka'),b=fit('lkdr');
+    pa.className='lk dua';
+    pa.innerHTML=`<div class="isi">${a.h}</div><div class="isi balik">${b.h}</div>`;
+  }
+  const r=fit(MODE);$('sheet').innerHTML=r.h;PT=r.pt;
+  if(!DUA){pa.className='lk';pa.innerHTML=r.h}
 }
 function scaleA4(){
   const st=document.querySelector('.stage'),a4=$('a4');
@@ -171,12 +184,23 @@ function scaleA4(){
 }
 const ro=new ResizeObserver(scaleA4);ro.observe(document.querySelector('.stage'));
 window.addEventListener('beforeprint',()=>{draw();
-  if(!$('kName').value.trim())console.warn('KDR kosong');});
+  ingatKdr($('kName').value,$('kNipp').value,true);});
+// peringatan kalau KDR belum diisi sebelum mencetak
+function cekKdr(jenis){
+  if($('kName').value.trim()&&$('kNipp').value.trim())return true;
+  if(confirm(`Nama atau NIPP kondektur (KDR) belum diisi.\n\nTetap cetak ${jenis}?`))return true;
+  $($('kName').value.trim()?'kNipp':'kName').focus();return false;
+}
 function setMode(m){MODE=m;for(const [id,v] of [['tLapka','lapka'],['tLkdr','lkdr']]){const b=$(id);b.classList.toggle('on',v===m);b.setAttribute('aria-selected',v===m)}
   document.title=(m==='lkdr'?'LKDR':'LAPKA')+' - Edit LAPKA dan LKDR';draw()}
 $('tLapka').onclick=()=>setMode('lapka');$('tLkdr').onclick=()=>setMode('lkdr');
-$('bPrintLapka').onclick=()=>{setMode('lapka');window.print()};
-$('bPrintLkdr').onclick=()=>{setMode('lkdr');window.print()};
+$('bPrintLapka').onclick=()=>{setMode('lapka');if(cekKdr('LAPKA'))window.print()};
+$('bPrintLkdr').onclick=()=>{setMode('lkdr');if(cekKdr('LKDR'))window.print()};
+$('bPrintDua').onclick=()=>{
+  if(!cekKdr('LAPKA + LKDR bolak-balik'))return;
+  DUA=true;draw();window.print();
+};
+window.addEventListener('afterprint',()=>{if(DUA){DUA=false;draw()}});
 
 /* ---------- logo ---------- */
 function showLogo(src){const img=$('logoImg');img.style.display='';$('logoSvg').style.display='none';img.src=src}
@@ -186,6 +210,68 @@ $('logoImg').addEventListener('load',()=>{$('logoSvg').style.display='none'});
 const savedLogo=store.get('lapka_logo');if(savedLogo)showLogo(savedLogo);
 $('logoBox').onclick=()=>$('logoFile').click();
 $('logoFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{showLogo(r.result);store.set('lapka_logo',r.result)};r.readAsDataURL(f)};
+
+/* ---------- daftar kondektur: belajar sendiri dari yang pernah dicetak ---------- */
+const KDR_KEY='lapka_kdr';
+let KDR=[];try{KDR=JSON.parse(store.get(KDR_KEY)||'[]');if(!Array.isArray(KDR))KDR=[]}catch(e){KDR=[]}
+const normNama=s=>String(s||'').replace(/\s+/g,' ').trim().toUpperCase();
+function simpanKdr(){store.set(KDR_KEY,JSON.stringify(KDR));kdrInfo()}
+// tambah=true saat mencetak (dihitung sebagai pemakaian), false saat hanya terbaca dari teks Pranopka
+function ingatKdr(nama,nipp,tambah){
+  nama=normNama(nama);nipp=String(nipp||'').trim();
+  if(!nama||!/^\d{3,}$/.test(nipp))return;
+  const k=KDR.find(x=>x.nipp===nipp);
+  if(k){k.name=nama;if(tambah){k.n=(k.n||0)+1;k.t=Date.now()}}
+  else KDR.push({name:nama,nipp,n:tambah?1:0,t:Date.now()});
+  KDR.sort((a,b)=>b.n-a.n||b.t-a.t);if(KDR.length>300)KDR.length=300;
+  simpanKdr();
+}
+function kdrInfo(){$('kInfo').textContent=KDR.length
+  ?`${KDR.length} kondektur tersimpan di komputer ini. Ketik nama atau NIPP, lalu pilih.`
+  :'Nama kondektur yang pernah dicetak akan diingat di komputer ini.'}
+let kSel=-1,kHasil=[],kBlurT;
+function kCari(){
+  const q=normNama($('kName').value),qd=q.replace(/\D/g,'');
+  // urutan: nama diawali kata yang diketik → ada kata yang diawali → mengandung di tengah
+  const skor=x=>!q||x.name.startsWith(q)||(qd&&x.nipp.startsWith(qd))?0:x.name.split(' ').some(w=>w.startsWith(q))?1:2;
+  kHasil=KDR.filter(x=>!q||x.name.includes(q)||(qd&&x.nipp.includes(qd)))
+    .map((x,i)=>({x,i,s:skor(x)})).sort((a,b)=>a.s-b.s||a.i-b.i).map(o=>o.x).slice(0,6);
+  if(kHasil.length===1&&kHasil[0].name===q&&kHasil[0].nipp===$('kNipp').value.trim())kHasil=[]; // sudah terpilih
+  kSel=-1;kRender();
+}
+function kRender(){
+  const L=$('kList'),inp=$('kName');
+  if(!kHasil.length){L.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');return}
+  L.innerHTML=kHasil.map((x,i)=>`<div class="ac-item${i===kSel?' on':''}" role="option" id="kOpt${i}" data-i="${i}" aria-selected="${i===kSel}"><span><b>${esc(x.name)}</b><small>${esc(x.nipp)}</small></span><button type="button" class="ac-del" data-del="${i}" title="Hapus dari daftar" aria-label="Hapus ${esc(x.name)} dari daftar">✕</button></div>`).join('');
+  L.hidden=false;inp.setAttribute('aria-expanded','true');
+  if(kSel>=0)inp.setAttribute('aria-activedescendant','kOpt'+kSel);else inp.removeAttribute('aria-activedescendant');
+}
+function kPilih(i){const x=kHasil[i];if(!x)return;$('kName').value=x.name;$('kNipp').value=x.nipp;kHasil=[];kRender();draw()}
+$('kName').addEventListener('input',kCari);
+$('kName').addEventListener('focus',()=>{clearTimeout(kBlurT);kCari()});
+$('kName').addEventListener('blur',()=>{kBlurT=setTimeout(()=>{kHasil=[];kRender()},150)});
+$('kName').addEventListener('keydown',e=>{
+  if($('kList').hidden)return;
+  if(e.key==='ArrowDown'){e.preventDefault();kSel=(kSel+1)%kHasil.length;kRender()}
+  else if(e.key==='ArrowUp'){e.preventDefault();kSel=(kSel-1+kHasil.length)%kHasil.length;kRender()}
+  else if(e.key==='Enter'&&kSel>=0){e.preventDefault();kPilih(kSel)}
+  else if(e.key==='Escape'){kHasil=[];kRender()}
+});
+$('kList').addEventListener('mousedown',e=>{
+  e.preventDefault(); // fokus tetap di kotak nama
+  const d=e.target.closest('[data-del]');
+  if(d){const x=kHasil[+d.dataset.del];
+    if(x&&confirm(`Hapus ${x.name} (${x.nipp}) dari daftar kondektur?`)){KDR=KDR.filter(k=>k!==x);simpanKdr()}
+    $('kName').focus();kCari();return}
+  const it=e.target.closest('.ac-item');if(it)kPilih(+it.dataset.i);
+});
+// ketik NIPP yang sudah dikenal → nama terisi sendiri
+$('kNipp').addEventListener('input',()=>{
+  if($('kName').value.trim())return;
+  const x=KDR.find(k=>k.nipp===$('kNipp').value.trim());
+  if(x){$('kName').value=x.name;draw()}
+});
+kdrInfo();
 
 $('sPpN').value=store.get('lapka_ppN');$('sPpP').value=store.get('lapka_ppP');
 const draft=store.get('lapka_raw');
