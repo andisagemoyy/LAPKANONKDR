@@ -16,3 +16,6 @@ Teks terakhir dan nama/NIPP PPKA disimpan di browser (localStorage). Tidak ada d
 
 ## Baca screenshot
 Tulisan di screenshot dibaca langsung di browser dengan [Tesseract.js](https://github.com/naptha/tesseract.js) (dimuat dari CDN saat pertama dipakai, perlu internet sekali). Gambar tidak dikirim ke server. Format yang dikenali antara lain `NAMA 76121`, `NAMA (76121)`, `KDR NAMA (76121) 27 November 2026 ...`, `Nama : ... / NIPP : ...`, dan nama di satu baris dengan NIPP di baris berikutnya. Kalau NIPP sudah ada di daftar kondektur tersimpan, nama diambil dari daftar itu.
+
+## Daftar kondektur
+Setiap kondektur yang dicetak (atau sudah tercantum di teks Pranopka) disimpan di browser perangkat ini, maks. 300 nama. Ketik sebagian nama **atau** NIPP di kotak mana pun, lalu pilih dari daftar yang muncul (panah atas/bawah + Enter, atau klik). Yang paling sering dicetak tampil paling atas. Klik ✕ untuk menghapus nama dari daftar.

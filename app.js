@@ -229,40 +229,46 @@ function ingatKdr(nama,nipp,tambah){
 function kdrInfo(){$('kInfo').textContent=KDR.length
   ?`${KDR.length} kondektur tersimpan di komputer ini. Ketik nama atau NIPP, lalu pilih.`
   :'Nama kondektur yang pernah dicetak akan diingat di komputer ini.'}
-let kSel=-1,kHasil=[],kBlurT;
+let kSel=-1,kHasil=[],kBlurT,kDari='kName';
 function kCari(){
-  const q=normNama($('kName').value),qd=q.replace(/\D/g,'');
+  const dariNipp=kDari==='kNipp';
+  const q=dariNipp?'':normNama($('kName').value),qd=dariNipp?$('kNipp').value.replace(/\D/g,''):q.replace(/\D/g,'');
+  if(dariNipp&&!qd){kHasil=[];kSel=-1;kRender();return}
   // urutan: nama diawali kata yang diketik → ada kata yang diawali → mengandung di tengah
   const skor=x=>!q||x.name.startsWith(q)||(qd&&x.nipp.startsWith(qd))?0:x.name.split(' ').some(w=>w.startsWith(q))?1:2;
-  kHasil=KDR.filter(x=>!q||x.name.includes(q)||(qd&&x.nipp.includes(qd)))
+  kHasil=KDR.filter(x=>dariNipp?x.nipp.includes(qd):(!q||x.name.includes(q)||(qd&&x.nipp.includes(qd))))
     .map((x,i)=>({x,i,s:skor(x)})).sort((a,b)=>a.s-b.s||a.i-b.i).map(o=>o.x).slice(0,6);
-  if(kHasil.length===1&&kHasil[0].name===q&&kHasil[0].nipp===$('kNipp').value.trim())kHasil=[]; // sudah terpilih
+  if(kHasil.length===1&&kHasil[0].name===normNama($('kName').value)&&kHasil[0].nipp===$('kNipp').value.trim())kHasil=[]; // sudah terpilih
   kSel=-1;kRender();
 }
 function kRender(){
-  const L=$('kList'),inp=$('kName');
+  const L=$('kList'),inp=$(kDari);
   if(!kHasil.length){L.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');return}
   L.innerHTML=kHasil.map((x,i)=>`<div class="ac-item${i===kSel?' on':''}" role="option" id="kOpt${i}" data-i="${i}" aria-selected="${i===kSel}"><span><b>${esc(x.name)}</b><small>${esc(x.nipp)}</small></span><button type="button" class="ac-del" data-del="${i}" title="Hapus dari daftar" aria-label="Hapus ${esc(x.name)} dari daftar">✕</button></div>`).join('');
   L.hidden=false;inp.setAttribute('aria-expanded','true');
   if(kSel>=0)inp.setAttribute('aria-activedescendant','kOpt'+kSel);else inp.removeAttribute('aria-activedescendant');
 }
 function kPilih(i){const x=kHasil[i];if(!x)return;$('kName').value=x.name;$('kNipp').value=x.nipp;kHasil=[];kRender();draw()}
-$('kName').addEventListener('input',kCari);
-$('kName').addEventListener('focus',()=>{clearTimeout(kBlurT);kCari()});
-$('kName').addEventListener('blur',()=>{kBlurT=setTimeout(()=>{kHasil=[];kRender()},150)});
-$('kName').addEventListener('keydown',e=>{
+for(const id of ['kName','kNipp']){
+  $(id).addEventListener('input',()=>{kDari=id;kCari()});
+  $(id).addEventListener('focus',()=>{clearTimeout(kBlurT);kDari=id;kCari()});
+  $(id).addEventListener('blur',()=>{kBlurT=setTimeout(()=>{kHasil=[];kRender()},150)});
+  $(id).addEventListener('keydown',kKey);
+}
+$('kNipp').setAttribute('aria-controls','kList');
+function kKey(e){
   if($('kList').hidden)return;
   if(e.key==='ArrowDown'){e.preventDefault();kSel=(kSel+1)%kHasil.length;kRender()}
   else if(e.key==='ArrowUp'){e.preventDefault();kSel=(kSel-1+kHasil.length)%kHasil.length;kRender()}
   else if(e.key==='Enter'&&kSel>=0){e.preventDefault();kPilih(kSel)}
   else if(e.key==='Escape'){kHasil=[];kRender()}
-});
+}
 $('kList').addEventListener('mousedown',e=>{
   e.preventDefault(); // fokus tetap di kotak nama
   const d=e.target.closest('[data-del]');
   if(d){const x=kHasil[+d.dataset.del];
     if(x&&confirm(`Hapus ${x.name} (${x.nipp}) dari daftar kondektur?`)){KDR=KDR.filter(k=>k!==x);simpanKdr()}
-    $('kName').focus();kCari();return}
+    $(kDari).focus();kCari();return}
   const it=e.target.closest('.ac-item');if(it)kPilih(+it.dataset.i);
 });
 // ketik NIPP yang sudah dikenal → nama terisi sendiri
