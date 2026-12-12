@@ -233,7 +233,7 @@ let kSel=-1,kHasil=[],kBlurT,kDari='kName';
 function kCari(){
   const dariNipp=kDari==='kNipp';
   const q=dariNipp?'':normNama($('kName').value),qd=dariNipp?$('kNipp').value.replace(/\D/g,''):q.replace(/\D/g,'');
-  if(dariNipp&&!qd){kHasil=[];kSel=-1;kRender();return}
+  if(dariNipp?!qd:!q){kHasil=[];kSel=-1;kRender();return} // daftar baru muncul setelah diketik minimal 1 karakter
   // urutan: nama diawali kata yang diketik → ada kata yang diawali → mengandung di tengah
   const skor=x=>!q||x.name.startsWith(q)||(qd&&x.nipp.startsWith(qd))?0:x.name.split(' ').some(w=>w.startsWith(q))?1:2;
   kHasil=KDR.filter(x=>dariNipp?x.nipp.includes(qd):(!q||x.name.includes(q)||(qd&&x.nipp.includes(qd))))
