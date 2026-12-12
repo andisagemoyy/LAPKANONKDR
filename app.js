@@ -279,3 +279,159 @@ $('raw').value=draft||SAMPLE;doParse();
 if(!draft)$('pmsg').textContent='Contoh sudah terisi (LAPKA R62 tanpa KDR). Tempel teks Anda sendiri untuk menggantinya.';
 $('raw').addEventListener('input',()=>store.set('lapka_raw',$('raw').value));
 scaleA4();
+
+/* ---------- baca nama & NIPP kondektur dari screenshot Pranopka ----------
+   Pembaca teks: Tesseract.js, berjalan di browser (gambar tidak dikirim ke server).
+   Library dimuat dari CDN hanya saat fitur ini pertama kali dipakai. */
+const OCR_LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const PERAN_LAIN=/\b(?:AS\s*MAS|ASMAS|MAS|MASINIS|TKA|PENGAWALAN|PAM|PPKA|PAP|SCHOWING|POLSUSKA|SATPAM)\b/i;
+const PERAN_KDR=/\b(?:KDR|KONDEKTUR|CONDUCTOR)\b/i;
+const KATA_BUANG=/\b(?:KDR|KONDEKTUR|NAMA|NAME|NIPP|NIP|JABATAN|DINAS|PETUGAS|KRU|CREW)\b/gi;
+const BULAN=/\b(?:JAN(?:UARI)?|FEB(?:RUARI)?|MAR(?:ET)?|APR(?:IL)?|MEI|JUNI?|JULI?|AGU(?:STUS)?|SEP(?:TEMBER)?|OKT(?:OBER)?|NOV(?:EMBER)?|DES(?:EMBER)?)\b/i;
+
+// angka yang salah baca: O→0, I/l/|→1, S→5, B→8, Z→2
+const angka=s=>s.replace(/[Oo]/g,'0').replace(/[Il|!]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/\D/g,'');
+function bersihNama(s){
+  return String(s||'').toUpperCase().replace(KATA_BUANG,' ')
+    .replace(/[^A-Z.'’\- ]/g,' ').replace(/\s+/g,' ').replace(/^[\s.'’\-]+|[\s.'’\-]+$/g,'').trim()
+    .replace(/^(?:AS ?MAS|MASINIS|MAS|TKA|PENGAWALAN|PAM|PPKA|PAP)\s+/,'');
+}
+function namaWajar(n){ // minimal satu kata 3 huruf, bukan nama stasiun/peran
+  return /[A-Z]{3,}/.test(n)&&!/^(?:AS ?MAS|MAS|MASINIS|TKA|PAM|PPKA|PAP|PENGAWALAN)$/.test(n)&&!/^(?:JAKK|GMR|KM|KA|LOK|TON)$/.test(n)&&n.length<=40;
+}
+
+/* Cari pasangan nama + NIPP dari teks hasil baca. Hasil: daftar kandidat, yang terbaik di depan. */
+function cariKdrDariTeks(text,dikenal=[]){
+  const lines=String(text||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/(\d)[lI!|\]]+(?=\s|$)/g,'$1').replace(/[|_]+/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out=new Map();
+  function tambah(nama,nipp,skor,i){
+    nipp=angka(nipp);if(nipp.length<4||nipp.length>9)return;
+    const kenal=dikenal.find(k=>k.nipp===nipp);
+    nama=bersihNama(nama);
+    if(kenal){nama=kenal.name;skor+=6}
+    if(!namaWajar(nama))return;
+    const ctx=[lines[i-1],lines[i],lines[i+1]].filter(Boolean).join(' ');
+    if(PERAN_KDR.test(lines[i]||'')||PERAN_KDR.test(lines[i-1]||''))skor+=8;
+    else if(PERAN_KDR.test(ctx))skor+=3;
+    if(PERAN_LAIN.test((lines[i]||'').replace(PERAN_KDR,'')))skor-=10;
+    if(nipp.length===5||nipp.length===6)skor+=2;
+    if(nama.split(' ').length>=2)skor+=1;
+    const key=nipp;const lama=out.get(key);
+    if(!lama||lama.skor<skor)out.set(key,{name:nama,nipp,skor,kenal:!!kenal});
+  }
+  lines.forEach((l,i)=>{
+    let m;
+    const L=l.replace(/\b\d{1,2}\s+[A-Za-z]{3,}\s+\d{4}\b.*$/,'') // buang "27 November 2026 dinas ..."
+             .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b.*$/,'')    // buang "27-11-2026 ..."
+             .replace(/\b(?:Tgl|Tanggal)\b.*$/i,'')
+             .replace(/^(?:\d{1,2}[.)]?\s+)?(?:KDR|KONDEKTUR|NAMA(?:\s+KRU)?)\b\s*[:.\-]?\s*/i,'') // label di depan nama
+             .trim();
+    // 1) NAMA (12345)  /  NAMA [12345]
+    for(m of L.matchAll(/([A-Za-z][A-Za-z.'’\- ]{2,}?)\s*[(\[{]\s*([0-9OoIlSBZ|]{4,9})\s*[)\]}]/g))tambah(m[1],m[2],6,i);
+    // 2) NAMA - 12345  /  NAMA 12345  /  NAMA / NIPP 12345
+    if(m=L.match(/^(?:\d{1,2}[.)]\s*)?([A-Za-z][A-Za-z.'’\- ]{2,}?)\s*(?:[-–:/,]|\bNIPP\b|\bNIP\b)*\s*(\d{4,9})\b/))tambah(m[1],m[2],4,i);
+    // 3) 12345 - NAMA  /  12345 NAMA
+    if(m=L.match(/^(?:NIPP\s*:?\s*)?(\d{4,9})\s*[-–:/,]?\s*([A-Za-z][A-Za-z.'’\- ]{2,})$/i))tambah(m[2],m[1],4,i);
+    // 4) label: "Nama : X" dan "NIPP : 12345" (berdekatan, maks 3 baris)
+    if(m=L.match(/\bNIPP?\b\s*[:.]?\s*([0-9OoIlSBZ|]{4,9})\b/i)){
+      for(let j=Math.max(0,i-3);j<=Math.min(lines.length-1,i+3);j++){
+        const n=lines[j].match(/\bNAMA\b\s*[:.]?\s*(.+)$/i);if(n)tambah(n[1].split(/\bNIPP?\b/i)[0],m[1],5,j);
+      }
+      // nama di baris sebelumnya / sesudahnya tanpa label
+      const sebelum=bersihNama(lines[i-1]||''),sesudah=bersihNama(lines[i+1]||'');
+      if(sebelum&&!/\d/.test(lines[i-1]))tambah(sebelum,m[1],3,i-1);
+      if(sesudah&&!/\d/.test(lines[i+1]))tambah(sesudah,m[1],2,i+1);
+    }
+    // 5) nama satu baris, angka saja di baris berikutnya
+    if(/^[A-Za-z.'’\- ]{5,}$/.test(L)&&!BULAN.test(L)){
+      const nx=(lines[i+1]||'').match(/^[(\[]?\s*([0-9OoIlSBZ|]{4,9})\s*[)\]]?$/);
+      if(nx)tambah(L,nx[1],4,i);
+    }
+  });
+  return [...out.values()].sort((a,b)=>b.skor-a.skor);
+}
+globalThis.cariKdrDariTeks=cariKdrDariTeks;
+
+let ocrLib=null,ocrWorker=null,ocrSibuk=false,ocrTahap='';
+function ocrMsg(t,cls=''){const el=$('ocrMsg');el.textContent=t;el.className='ocr-msg'+(cls?' '+cls:'')}
+function muatOcr(){
+  if(window.Tesseract)return Promise.resolve();
+  if(!ocrLib)ocrLib=new Promise((ok,gagal)=>{const s=document.createElement('script');s.src=OCR_LIB;s.async=true;
+    s.onload=ok;s.onerror=()=>{ocrLib=null;s.remove();gagal(new Error('Pembaca teks gagal dimuat. Periksa koneksi internet, lalu coba lagi.'))};document.head.appendChild(s)});
+  return ocrLib;
+}
+async function workerOcr(){
+  await muatOcr();
+  if(!ocrWorker){
+    ocrMsg('Menyiapkan pembaca teks (hanya lama di pemakaian pertama)…');
+    ocrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')ocrMsg(`Membaca tulisan${ocrTahap}… ${Math.round((m.progress||0)*100)}%`)}});
+  }
+  return ocrWorker;
+}
+// perbesar & jadikan hitam-putih supaya huruf kecil di screenshot lebih mudah dibaca
+function siapkanGambar(blob){
+  return new Promise((ok,gagal)=>{
+    const url=URL.createObjectURL(blob),img=new Image();
+    img.onload=()=>{
+      const k=Math.min(3,Math.max(1,1800/Math.max(img.width,1)));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);
+      const d=g.getImageData(0,0,c.width,c.height),p=d.data;let terang=0;
+      for(let i=0;i<p.length;i+=4){const y=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];p[i]=p[i+1]=p[i+2]=y;terang+=y}
+      if(terang/(p.length/4)<110)for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=255-p[i]; // layar gelap → dibalik
+      g.putImageData(d,0,0);
+      ok({canvas:c,url});
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);gagal(new Error('File ini bukan gambar yang bisa dibaca.'))};
+    img.src=url;
+  });
+}
+function pakaiKandidat(x){
+  $('kName').value=x.name;$('kNipp').value=x.nipp;kHasil=[];kRender();draw();
+  [...$('ocrPick').children].forEach(b=>b.classList.toggle('on',b.dataset.nipp===x.nipp));
+}
+async function bacaScreenshot(blob){
+  if(!blob||!/^image\//.test(blob.type||'image/')){ocrMsg('Yang ditempel bukan gambar.','err');return}
+  if(ocrSibuk)return;ocrSibuk=true;
+  $('ocrOut').hidden=false;$('ocrPick').innerHTML='';$('ocrText').textContent='';$('bOcr').disabled=true;
+  try{
+    const {canvas,url}=await siapkanGambar(blob);
+    const im=$('ocrImg');if(im.dataset.url)URL.revokeObjectURL(im.dataset.url);im.src=url;im.dataset.url=url;
+    const w=await workerOcr();
+    // dibaca 2 cara: tata letak otomatis, lalu "teks berserakan" untuk tabel / screenshot tidak rapi
+    let teks='';
+    for(const [n,psm] of [[1,'3'],[2,'11']]){
+      ocrTahap=` (${n}/2)`;ocrMsg(`Membaca tulisan${ocrTahap}…`);
+      await w.setParameters({tessedit_pageseg_mode:psm});
+      const {data}=await w.recognize(canvas);teks+=data.text.trim()+'\n\n';
+    }
+    ocrTahap='';
+    $('ocrText').textContent=teks.trim();
+    const kand=cariKdrDariTeks(teks,KDR);
+    if(!kand.length){ocrMsg('Nama dan NIPP tidak ditemukan. Pastikan screenshot memuat nama dan angka NIPP dengan jelas, atau ketik manual.','err');return}
+    pakaiKandidat(kand[0]);
+    const ragu=kand.length>1&&kand[1].skor>=kand[0].skor-2;
+    ocrMsg(`Terisi: ${kand[0].name} (${kand[0].nipp})${kand[0].kenal?' · cocok dengan daftar tersimpan':''}. `+
+      (ragu?`Ada ${kand.length} nama di gambar, klik nama kondektur yang benar di bawah.`:'Periksa dulu sebelum mencetak.'),'ok');
+    if(kand.length>1)$('ocrPick').innerHTML=kand.slice(0,6).map(x=>`<button type="button" data-nipp="${esc(x.nipp)}"${x===kand[0]?' class="on"':''}>${esc(x.name)}<small>NIPP ${esc(x.nipp)}</small></button>`).join('');
+    $('ocrPick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=kand.find(k=>k.nipp===b.dataset.nipp);if(x){pakaiKandidat(x);ocrMsg(`Dipilih: ${x.name} (${x.nipp}).`,'ok')}};
+  }catch(err){ocrMsg(err.message||'Gagal membaca gambar.','err')}
+  finally{ocrSibuk=false;$('bOcr').disabled=false}
+}
+$('bOcr').onclick=()=>$('ocrFile').click();
+$('ocrFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)bacaScreenshot(f)};
+// Ctrl+V gambar di mana saja (teks tetap ditempel seperti biasa)
+document.addEventListener('paste',e=>{
+  const items=[...(e.clipboardData?.items||[])];
+  const it=items.find(i=>i.kind==='file'&&i.type.startsWith('image/'));
+  if(!it)return;
+  // menempel teks ke kotak isian tetap jadi teks, walau clipboard juga membawa gambar
+  if(e.target.closest?.('textarea,input')&&items.some(i=>i.type==='text/plain'))return;
+  e.preventDefault();bacaScreenshot(it.getAsFile());
+});
+// seret gambar ke kotak kondektur
+{const kc=$('kdrCard');
+  kc.addEventListener('dragover',e=>{if([...e.dataTransfer.items].some(i=>i.type.startsWith('image/'))){e.preventDefault();kc.classList.add('drop')}});
+  kc.addEventListener('dragleave',()=>kc.classList.remove('drop'));
+  kc.addEventListener('drop',e=>{kc.classList.remove('drop');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();bacaScreenshot(f)}});
+}

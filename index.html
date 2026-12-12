@@ -49,6 +49,19 @@
       <div><label for="kNipp">NIPP</label><input id="kNipp" inputmode="numeric" autocomplete="off" placeholder="mis. 62086"></div>
     </div>
     <div class="ac-list" id="kList" role="listbox" aria-label="Kondektur tersimpan" hidden></div>
+    <div class="ocr" id="ocrBox">
+      <button class="btn3d blue" id="bOcr" type="button">Ambil dari screenshot</button>
+      <input type="file" id="ocrFile" accept="image/*" hidden>
+      <small class="hint">Screenshot nama &amp; NIPP di Pranopka, lalu tekan <b>Ctrl+V</b> di halaman ini, seret gambarnya ke sini, atau klik tombolnya.</small>
+    </div>
+    <div class="ocr-out" id="ocrOut" hidden>
+      <img id="ocrImg" alt="Screenshot yang dibaca">
+      <div class="ocr-res">
+        <div class="ocr-msg" id="ocrMsg" role="status" aria-live="polite"></div>
+        <div class="ocr-pick" id="ocrPick"></div>
+        <details class="ocr-raw"><summary>Lihat tulisan yang terbaca</summary><pre id="ocrText"></pre></details>
+      </div>
+    </div>
     <small class="hint" id="kInfo"></small>
     <label class="chk"><input type="checkbox" id="kStar"> Tandai (*) sebagai input kru manual</label>
     <small class="hint">KDR otomatis ditaruh setelah ASMAS dan nomor urut disusun ulang.</small>
