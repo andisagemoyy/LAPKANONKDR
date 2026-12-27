@@ -1,5 +1,7 @@
 # LAPKANONKDR · Edit LAPKA dan LKDR
 
+Created by **ANDYKING**
+
 Aplikasi kecil (HTML, CSS, JS) untuk merapikan LAPKA dari Pranopka saat nama kondektur (KDR) belum muncul.
 
 ## Cara pakai
