@@ -42,8 +42,6 @@ body{font:15px/1.5 "Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);backgr
 .top p{margin:2px 0 0;color:#ffd2b5;font-size:14px}
 .top .by{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,210,181,.45);color:#fff;font-size:12.5px;letter-spacing:.3px}
 .top .by b{color:#ffb27a;font-weight:900;letter-spacing:.8px}
-.credit{position:sticky;bottom:0;z-index:6;text-align:center;padding:9px 16px;color:#cfd8ff;font-size:13px;background:#0c1a52;border-top:4px solid var(--or);box-shadow:0 -10px 30px rgba(0,0,0,.45)}
-.credit b{color:#ffb27a;letter-spacing:.8px}
 kbd{font:600 12px Consolas,monospace;background:rgba(0,0,0,.25);border-radius:5px;padding:2px 6px;margin-left:6px}
 
 /* ---------- tombol 3D ---------- */
@@ -62,7 +60,7 @@ kbd{font:600 12px Consolas,monospace;background:rgba(0,0,0,.25);border-radius:5p
 button:focus-visible,input:focus,textarea:focus,select:focus,summary:focus-visible{outline:3px solid rgba(255,138,61,.75);outline-offset:2px}
 
 /* ---------- tata letak ---------- */
-main{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:24px;padding:24px max(3vw,12px) 60px;max-width:1440px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:28px;padding:24px max(2vw,12px) 32px;max-width:1880px;margin:0 auto}
 @media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
 .right{position:sticky;top:110px;align-self:start}
 @media(max-width:960px){.right{position:static}}
