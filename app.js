@@ -177,7 +177,7 @@ function renderSheet(){
 }
 function scaleA4(){
   const st=document.querySelector('.stage'),a4=$('a4');
-  const k=Math.min(1,st.clientWidth/a4.offsetWidth)*0.95;
+  const k=Math.min(1.4,st.clientWidth/a4.offsetWidth*0.97);
   a4.style.marginLeft=((st.clientWidth-a4.offsetWidth*k)/2)+'px';
   a4.style.transform=`scale(${k}) rotateX(4deg)`;
   st.style.height=(a4.offsetHeight*k*0.62)+'px';
